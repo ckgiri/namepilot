@@ -10,7 +10,7 @@ const PROTOCOL = "2025-06-18";
 const targetsSchema = {
   type: "array",
   items: { type: "string", enum: ["npm", "github", "pypi", "crates"] },
-  description: "Where to check. Default: npm, github, pypi. npm is always checked.",
+  description: "Platforms to check besides domains. Default: github, npm, pypi.",
 };
 const tldsSchema = { type: "array", items: { type: "string" }, description: 'Domain TLDs to check, e.g. ["com", "dev"]. Default: com, dev.' };
 
@@ -18,7 +18,7 @@ export const TOOLS = [
   {
     name: "check_names",
     description:
-      "Check whether names are available on npm (including npm's 'too similar' publish rule), GitHub, PyPI and as domains. Use before naming a package, repo or project.",
+      "Check whether names are free as domains, on GitHub and in package registries (PyPI, crates.io, npm), including look-alike rules such as npm's 'too similar' check. Use before naming a project, product, repo or package.",
     inputSchema: {
       type: "object",
       properties: { names: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 50 }, targets: targetsSchema, tlds: tldsSchema },

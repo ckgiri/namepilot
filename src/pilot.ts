@@ -3,7 +3,7 @@ import { pronounceability, suggest } from "./generate.js";
 import { similarRisk } from "./similar.js";
 import type { CheckOptions, CheckResult, NameReport, SuggestOptions, Target } from "./types.js";
 
-export const DEFAULT_TARGETS: Target[] = ["npm", "github", "pypi"];
+export const DEFAULT_TARGETS: Target[] = ["github", "npm", "pypi"];
 export const DEFAULT_TLDS = ["com", "dev"];
 
 /** Run tasks with at most `limit` in flight. */
@@ -29,17 +29,23 @@ export function score(report: Omit<NameReport, "score" | "available">): number {
     got += value;
     max += weight;
   };
-  add(points(report.npm, 40), 40);
-  add(report.similar.level === "ok" ? 15 : report.similar.level === "risky" ? 5 : 0, 15);
-  if (report.github) add(points(report.github, 12), 12);
-  for (const [tld, r] of Object.entries(report.domains)) add(points(r, tld === "com" ? 8 : 6), tld === "com" ? 8 : 6);
-  if (report.pypi) add(points(report.pypi, 4), 4);
-  if (report.crates) add(points(report.crates, 3), 3);
+  // No single platform dominates: a .com, a GitHub name and a package name matter about equally.
+  for (const [tld, r] of Object.entries(report.domains)) add(points(r, tld === "com" ? 18 : 10), tld === "com" ? 18 : 10);
+  if (report.github) add(points(report.github, 18), 18);
+  if (report.npm) add(points(report.npm, 18), 18);
+  if (report.similar) add(report.similar.level === "ok" ? 8 : report.similar.level === "risky" ? 3 : 0, 8);
+  if (report.pypi) add(points(report.pypi, 6), 6);
+  if (report.crates) add(points(report.crates, 4), 4);
   const len = report.name.replace(/^@[^/]+\//, "").length;
-  add(len <= 5 ? 10 : len <= 7 ? 7 : len <= 9 ? 4 : 0, 10);
+  add(len <= 5 ? 12 : len <= 7 ? 9 : len <= 9 ? 5 : 0, 12);
   add(pronounceability(report.name) * 6, 6);
-  const raw = Math.round((got / max) * 100);
-  return report.npm.status === "taken" || report.similar.level === "blocked" ? Math.min(raw, 20) : raw;
+  return Math.round((got / max) * 100);
+}
+
+/** Not taken or invalid anywhere that was checked (unknown counts as possibly free), and not blocked by npm's similarity rule. */
+export function isAvailable(report: Omit<NameReport, "score" | "available">): boolean {
+  const results = [report.npm, report.github, report.pypi, report.crates, ...Object.values(report.domains)].filter((r): r is CheckResult => r !== undefined);
+  return results.every((r) => r.status === "free" || r.status === "unknown") && report.similar?.level !== "blocked";
 }
 
 /** Check names everywhere at once. Results keep the input order. */
@@ -57,8 +63,11 @@ export async function check(names: string[], options: CheckOptions = {}): Promis
   const tasks: Array<() => Promise<void>> = [];
   const reports = unique.map((name) => {
     const bare = name.replace(/^@[^/]+\//, "");
-    const report: Omit<NameReport, "score" | "available"> = { name, npm: { status: "unknown" }, similar: similarRisk(name), domains: {} };
-    tasks.push(async () => void (report.npm = await checkNpm(http, name)));
+    const report: Omit<NameReport, "score" | "available"> = { name, domains: {} };
+    if (targets.has("npm")) {
+      report.similar = similarRisk(name);
+      tasks.push(async () => void (report.npm = await checkNpm(http, name)));
+    }
     if (targets.has("github")) tasks.push(async () => void (report.github = await checkGithub(http, bare)));
     if (targets.has("pypi")) tasks.push(async () => void (report.pypi = await checkPypi(http, bare)));
     if (targets.has("crates")) tasks.push(async () => void (report.crates = await checkCrates(http, bare)));
@@ -70,7 +79,7 @@ export async function check(names: string[], options: CheckOptions = {}): Promis
   await pool(tasks, options.concurrency ?? 8);
   return reports.map((r) => ({
     ...r,
-    available: r.npm.status === "free" && r.similar.level !== "blocked",
+    available: isAvailable(r),
     score: score(r),
   }));
 }

@@ -1,4 +1,4 @@
-export { check, find, score, DEFAULT_TARGETS, DEFAULT_TLDS } from "./pilot.js";
+export { check, find, score, isAvailable, DEFAULT_TARGETS, DEFAULT_TLDS } from "./pilot.js";
 export { suggest, keywords, pronounceability } from "./generate.js";
 export { similarRisk, normalize, editDistance } from "./similar.js";
 export { npmNameProblem } from "./checks.js";

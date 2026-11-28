@@ -58,13 +58,15 @@ describe("generation", () => {
 describe("checking", () => {
   test("checks every target and scores free names highest", async () => {
     const { impl, calls } = fakeFetch(["taken", "twiceless.com"]);
-    const [free, taken] = await check(["twiceless", "taken"], { fetch: impl, githubToken: "t" });
-    expect(free).toMatchObject({ name: "twiceless", available: true, npm: { status: "free" }, github: { status: "free" }, pypi: { status: "free" } });
-    expect(free!.domains.com!.status).toBe("taken");
-    expect(free!.domains.dev!.status).toBe("free");
+    const [partly, taken, free] = await check(["twiceless", "taken", "freeone"], { fetch: impl, githubToken: "t" });
+    expect(partly).toMatchObject({ name: "twiceless", npm: { status: "free" }, github: { status: "free" }, pypi: { status: "free" } });
+    expect(partly!.domains.com!.status).toBe("taken");
+    expect(partly!.domains.dev!.status).toBe("free");
+    expect(partly!.available).toBe(false); // the .com is taken, so it is not free everywhere
+    expect(free!.available).toBe(true);
     expect(taken).toMatchObject({ available: false, npm: { status: "taken" } });
-    expect(free!.score).toBeGreaterThan(taken!.score);
-    expect(taken!.score).toBeLessThanOrEqual(20);
+    expect(free!.score).toBeGreaterThan(partly!.score);
+    expect(partly!.score).toBeGreaterThan(taken!.score);
     expect(calls).toContain("https://pubapi.registry.google/rdap/domain/twiceless.dev");
     expect(calls).toContain("https://rdap.verisign.com/com/v1/domain/twiceless.com");
   });
@@ -75,9 +77,19 @@ describe("checking", () => {
     expect(r!.github).toBeUndefined();
   });
 
+  test("npm is optional: check only domains and GitHub", async () => {
+    const { impl, calls } = fakeFetch([]);
+    const [r] = await check(["brandname"], { fetch: impl, targets: ["github"], tlds: ["com"], githubToken: "t" });
+    expect(r).toMatchObject({ available: true, github: { status: "free" }, domains: { com: { status: "free" } } });
+    expect(r!.npm).toBeUndefined();
+    expect(r!.similar).toBeUndefined();
+    expect(calls.some((u) => u.includes("registry.npmjs.org"))).toBe(false);
+    expect(formatReports([r!], "table")).toMatch(/name\s+\.com\s+github\s+score/);
+  });
+
   test("invalid names and rate limits are reported, not thrown", async () => {
     const [r] = await check(["Bad_Name"], { fetch: fakeFetch([], { rateLimited: true }).impl, githubToken: "" });
-    expect(r!.npm.status).toBe("invalid");
+    expect(r!.npm!.status).toBe("invalid");
     expect(r!.github!.status).toBe("invalid");
     const [s] = await check(["okname"], { fetch: fakeFetch([], { rateLimited: true }).impl, githubToken: "" });
     expect(s!.github).toEqual({ status: "unknown", detail: "rate limited, set GITHUB_TOKEN" });
@@ -107,9 +119,9 @@ describe("checking", () => {
   test("table and markdown output", async () => {
     const reports = await check(["twiceless", "oncely"], { fetch: fakeFetch([]).impl, githubToken: "t" });
     const table = formatReports(reports, "table");
-    expect(table).toMatch(/name\s+npm\s+similar\s+github\s+\.com\s+\.dev\s+pypi\s+score/);
+    expect(table).toMatch(/name\s+\.com\s+\.dev\s+github\s+npm\s+similar\s+pypi\s+score/);
     expect(table).toMatch(/oncely: npm will likely reject it/);
-    expect(formatReports(reports, "markdown")).toMatch(/^\| name \| npm \|/);
+    expect(formatReports(reports, "markdown")).toMatch(/^\| name \| \.com \| \.dev \| github \| npm \|/);
   });
 });
 

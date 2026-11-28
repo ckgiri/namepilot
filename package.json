@@ -1,7 +1,7 @@
 {
   "name": "namepilot",
   "version": "1.0.0",
-  "description": "Find a free name for your project. Generates short names from a description and checks npm (including npm's \"too similar\" publish rule), GitHub, domains and PyPI in one command. CLI and MCP server. Zero dependencies.",
+  "description": "Find a project name that's free everywhere. Suggests short names from a description and checks domains, GitHub and package registries (PyPI, crates.io, npm) in one command. CLI and MCP server. Zero dependencies.",
   "keywords": [
     "name",
     "naming",

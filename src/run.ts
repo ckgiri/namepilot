@@ -8,7 +8,7 @@ import type { CheckOptions, Target } from "./types.js";
 declare const __VERSION__: string;
 const VERSION = typeof __VERSION__ !== "undefined" ? __VERSION__ : "dev";
 
-const HELP = `namepilot - find a free name for your project
+const HELP = `namepilot - find a project name that's free everywhere: domains, GitHub and package registries
 
 Usage
   namepilot "<what it does>"          Suggest names, check them, rank them
@@ -18,13 +18,13 @@ Usage
 
 Options
   --tlds <list>        Domains to check, comma-separated (default: ${DEFAULT_TLDS.join(",")}). "none" to skip
-  --targets <list>     npm,github,pypi,crates (default: npm,github,pypi). npm is always checked
+  --targets <list>     github,npm,pypi,crates (default: github,npm,pypi)
   --count <n>          How many names to suggest (default: 20)
   --min-length <n>     Shortest suggestion (default: 4)
   --max-length <n>     Longest suggestion (default: 10)
-  --only-free          Show only names that are free on npm
+  --only-free          Show only names free everywhere checked
   --format <type>      table | markdown | json (default: table)
-  --strict             check: exit 1 if any name is not available on npm
+  --strict             check: exit 1 if any name is taken somewhere
   -h, --help           Show help
   -v, --version        Show version
 
@@ -111,7 +111,7 @@ export async function runCli(argv: string[], io: CliIO = defaultIO): Promise<num
     const description = positionals.join(" ");
     const reports = await find(description, { ...options, ...sizes });
     const shown = values["only-free"] ? reports.filter((r) => r.available) : reports;
-    const header = `namepilot · "${description}" · ${reports.length} names · ${reports.filter((r) => r.available).length} free on npm`;
+    const header = `namepilot · "${description}" · ${reports.length} names · ${reports.filter((r) => r.available).length} free everywhere checked`;
     io.stdout(formatReports(shown, format, format === "json" ? undefined : header));
     return 0;
   } catch (error) {

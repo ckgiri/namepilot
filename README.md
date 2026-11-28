@@ -1,39 +1,32 @@
 # namepilot
 
-**Find a free name for your project.** namepilot generates short names from a description and checks them on npm, GitHub, PyPI and as domains in one command. It also predicts npm's undocumented "too similar to existing package" rule, so a name doesn't pass every check and then fail at `npm publish`.
+**Find a name for your project that's free everywhere.** Describe what you're building and namepilot suggests short, sayable names, then checks each one where a project needs to live: domains, GitHub, and package registries like PyPI, crates.io and npm. One command, one table, ranked best first.
 
 ```
 $ npx namepilot "send webhooks reliably"
 
-namepilot · "send webhooks reliably" · 20 names · 12 free on npm
+namepilot · "send webhooks reliably" · 6 names · 1 free everywhere checked
 
-  name      npm  similar  github  .com  .dev  pypi  score
-  hookweb   ✓    ✓        ✓       ✗     ✓     ✓     88
-  websend   ✓    ✓        ✓       ✗     ✓     ✓     88
-  relayweb  ✓    ✓        ✓       ✗     ✓     ✓     84
-  hooksend  ✗    ✓        ✓       ✗     ✓     ✓     20
+  name       .com  .dev  github  npm  similar  pypi  score
+  shipwebh   ✓     ✓     ✓       ✓    ✓        ✓     93
+  hooksend   ✗     ✓     ✓       ✗    ✓        ✓     55
+  relayhook  ✗     ✗     ✗       ✓    ✓        ✓     45
   …
 
-  ✓ free  ✗ taken  ? unknown  – not a valid name there  ⚠ looks like a popular npm package
+  ✓ free  ✗ taken  ? unknown  – not a valid name there  ⚠ npm may refuse it (too similar to a popular package)
 ```
 
+Only care about a domain and a GitHub name? Check just those:
+
 ```
-$ npx namepilot check oncely websend --targets npm,pypi
-
-  name     npm  similar  .com  .dev  pypi  score
-  oncely   ✓    ⚠ once   ✗     ✓     ✗     72
-  websend  ✓    ✓        ✗     ✓     ✓     88
-
-  ! oncely: npm will likely reject it ("once" plus 2 letter(s))
+$ npx namepilot check brandname --targets github --tlds com,io,app
 ```
 
-`oncely` is free on npm, yet npm refuses to publish it as "too similar" to `once`. Most availability checkers stop at the 404 and get this wrong.
-
-- **One command, every place that matters:** npm, GitHub users and orgs, PyPI, crates.io and any domain TLD.
-- **Predicts npm's similarity rule:** punctuation variants (`ch-alk` → `chalk`) and look-alikes of the 1,000 most-downloaded packages.
 - **Generates names** offline from a description: blends, short synonyms, clipped words and suffixes, ranked by how easy they are to say.
+- **Checks every place a project lives:** any domain TLD (.com, .dev, .app…), GitHub users and orgs, and package registries (PyPI, crates.io, npm).
+- **Catches hidden conflicts:** a name can look free and still clash. PyPI treats `my_tool`, `my.tool` and `my-tool` as the same name, GitHub names ignore case, and some registries refuse look-alikes of popular packages. namepilot checks the way each platform actually compares names.
 - **MCP server built in**, so Claude Code, Cursor or OpenCode can find and check names themselves.
-- **Zero dependencies.** Uses public APIs only: npm registry, GitHub, PyPI, crates.io and RDAP for domains.
+- **Zero dependencies.** Uses public APIs only: RDAP for domains, GitHub, and each registry's API.
 
 ## Usage
 
@@ -47,12 +40,12 @@ npx namepilot mcp                        # MCP server over stdio
 | Option | Default | |
 |---|---|---|
 | `--tlds com,dev,app` | `com,dev` | Domains to check. `none` to skip |
-| `--targets npm,github,pypi,crates` | `npm,github,pypi` | Where to check. npm is always checked |
+| `--targets github,npm,pypi,crates` | `github,npm,pypi` | Platforms to check besides domains |
 | `--count <n>` | `20` | Names to suggest |
 | `--min-length` / `--max-length` | `4` / `10` | Length of suggestions |
-| `--only-free` | | Only names free on npm |
+| `--only-free` | | Only names free everywhere checked |
 | `--format table\|markdown\|json` | `table` | Output |
-| `--strict` | | `check` exits 1 if any name is unavailable, for CI |
+| `--strict` | | `check` exits 1 if any name is taken somewhere, for CI |
 
 Set `GITHUB_TOKEN` to raise GitHub's limit from 60 to 5,000 checks an hour.
 
@@ -76,8 +69,9 @@ Tools: `check_names` (names → availability) and `suggest_names` (description �
 import { check, find, suggest } from "namepilot";
 
 const [report] = await check(["twiceless"], { tlds: ["dev"] });
-report.available;      // free on npm and not blocked by the similarity rule
-report.similar.level;  // "ok" | "risky" | "blocked"
+report.available;       // free everywhere that was checked
+report.domains.dev;     // { status: "free" | "taken" | "unknown" | "invalid" }
+report.similar?.level;  // npm's similarity rule: "ok" | "risky" | "blocked"
 
 const ranked = await find("compress images in the browser", { count: 10 });
 const names = suggest("send webhooks reliably"); // offline
@@ -85,9 +79,9 @@ const names = suggest("send webhooks reliably"); // offline
 
 ## How accurate is it?
 
-- **npm, GitHub, PyPI, crates.io:** exact. A 404 means free.
-- **npm's similarity rule:** an estimate. npm doesn't document it. "Blocked" (same letters as a popular package once punctuation is removed) is near-certain. "Risky" (one letter away from, or a popular name plus up to two letters) usually fails. Less popular look-alikes can still trigger the rule.
+- **GitHub, npm, PyPI, crates.io:** exact. A 404 means free.
 - **Domains:** "likely free". No registration record exists, but premium or reserved names can still cost more or be unavailable.
+- **npm's similarity rule:** an estimate. npm doesn't document it. "Blocked" (same letters as a popular package once punctuation is removed) is near-certain. "Risky" (one letter away from, or a popular name plus up to two letters) usually fails. Less popular look-alikes can still trigger the rule.
 - **Rate limits** show as `?`. Requests are retried once.
 
 ## License

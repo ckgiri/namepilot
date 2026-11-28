@@ -18,16 +18,18 @@ export type Target = "npm" | "github" | "pypi" | "crates";
 
 export interface NameReport {
   name: string;
-  npm: CheckResult;
-  similar: SimilarResult;
+  /** Each platform is present only when it was checked. */
+  npm?: CheckResult;
+  /** npm's similarity rule; present when npm was checked. */
+  similar?: SimilarResult;
   github?: CheckResult;
   pypi?: CheckResult;
   crates?: CheckResult;
   /** Keyed by TLD, e.g. { com: ..., dev: ... }. */
   domains: Record<string, CheckResult>;
-  /** Free on npm and not blocked by the similarity rule. */
+  /** Not taken anywhere that was checked (unknown counts as possibly free) and not blocked by npm's similarity rule. */
   available: boolean;
-  /** 0-100: availability first, then length and pronounceability. */
+  /** 0-100: availability across all checked platforms, then length and pronounceability. */
   score: number;
 }
 
