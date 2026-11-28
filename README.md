@@ -3,18 +3,24 @@
 **Find a name for your project that's free everywhere.** Describe what you're building and namepilot suggests short, sayable names, then checks each one where a project needs to live: domains, GitHub, and package registries like PyPI, crates.io and npm. One command, one table, ranked best first.
 
 ```
-$ npx namepilot "send webhooks reliably"
+$ npx namepilot "plan trips with friends"
 
-namepilot · "send webhooks reliably" · 6 names · 1 free everywhere checked
+namepilot · "plan trips with friends" · 8 names · 0 free everywhere checked
 
-  name       .com  .dev  github  npm  similar  pypi  score
-  shipwebh   ✓     ✓     ✓       ✓    ✓        ✓     93
-  hooksend   ✗     ✓     ✓       ✗    ✓        ✓     55
-  relayhook  ✗     ✗     ✗       ✓    ✓        ✓     45
-  …
+  name        .com  .dev  github  npm  similar  pypi  score
+  planfriend  ✗     ✓     ✓       ✓    ✓        ✓     68
+  tripplan    ✗     ✓     ✗       ✓    ✓        ✓     54
+  plankit     ✗     ✗     ✗       ✓    ✓        ✓     49
+  tripfriend  ✗     ✓     ✗       ✓    ✓        ✓     49
+  tripify     ✗     ✗     ✗       ✓    ✓        ✓     49
+  plantrip    ✗     ✗     ✗       ✓    ✓        ✓     44
+  tripkit     ✗     ✗     ✗       ✗    ✓        ✓     30
+  planify     ✗     ✗     ✗       ✗    ✓        ✗     24
 
   ✓ free  ✗ taken  ? unknown  – not a valid name there  ⚠ npm may refuse it (too similar to a popular package)
 ```
+
+Every short .com here is taken, which is normal for everyday words. `planfriend` is still free everywhere else: .dev, GitHub and the registries. To look past .com, check other domains with `--tlds dev,app,io`, or ask for more names with `--count 40`.
 
 Only care about a domain and a GitHub name? Check just those:
 
