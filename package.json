@@ -1,0 +1,72 @@
+{
+  "name": "namepilot",
+  "version": "1.0.0",
+  "description": "Find a free name for your project. Generates short names from a description and checks npm (including npm's \"too similar\" publish rule), GitHub, domains and PyPI in one command. CLI and MCP server. Zero dependencies.",
+  "keywords": [
+    "name",
+    "naming",
+    "name-generator",
+    "package-name",
+    "npm-name",
+    "availability",
+    "name-availability",
+    "username",
+    "domain",
+    "github",
+    "pypi",
+    "mcp",
+    "mcp-server",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "CK Giri <ckgdev@gmail.com>",
+  "homepage": "https://github.com/ckgiri/namepilot",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ckgiri/namepilot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ckgiri/namepilot/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "namepilot": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "update-popular": "node scripts/update-popular.mjs 1000",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
